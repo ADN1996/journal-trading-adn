@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal de Trading Pro - Deriv MT5</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #162032;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+  .container { max-width: 1150px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+  
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--border); }
+  header h1 { font-size: 1.4rem; color: #fff; display: flex; align-items: center; gap: 10px; }
+  .badge { background: rgba(59,130,246,0.2); color: #60a5fa; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; font-size: 0.85rem; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: rgba(255,255,255,0.06); }
+  .btn-success { background: var(--success); color: #052e16; }
+  .btn-warning { background: var(--warning); color: #451a03; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+  .kpi-card { background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid var(--border); }
+  .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-value { font-size: 1.65rem; font-weight: 700; margin-top: 4px; }
+  .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .pos { color: var(--success); }
+  .neg { color: var(--danger); }
+  .neu { color: var(--warning); }
+
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+  .section-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; }
+  @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .checklist { display: flex; flex-direction: column; gap: 10px; }
+  .check-item { display: flex; align-items: flex-start; gap: 10px; background: var(--card-alt); padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+  .check-item input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--success); cursor: pointer; }
+  .check-item.checked { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.06); }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  label { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+  input, select, textarea { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 0.9rem; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+  .live-summary { background: var(--card-alt); border: 1px dashed var(--border); border-radius: 8px; padding: 14px; margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .sum-box span { display: block; font-size: 0.76rem; color: var(--muted); }
+  .sum-box strong { font-size: 1.05rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; background: var(--card-alt); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .table-wrap { overflow-x: auto; }
+
+  .pill { padding: 3px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; }
+  .pill-sell { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .pill-buy { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+  .pill-tp { background: rgba(16,185,129,0.2); color: #34d399; }
+  .pill-be { background: rgba(245,158,11,0.2); color: #fbbf24; }
+  .pill-sl { background: rgba(239,68,68,0.2); color: #f87171; }
+
+  canvas { width: 100%; height: 280px; background: var(--card-alt); border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .empty-msg { text-align: center; color: var(--muted); padding: 20px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Journal de Trading Pro <span class="badge">Deriv MT5</span></h1>
+      <p style="font-size:0.83rem; color:var(--muted); margin-top:4px;">Suivi discipliné • Gestion du risque & courbe d'équité</p>
+    </div>
+    <div class="actions">
+      <button class="btn-outline" onclick="exportJSON()">Sauvegarder JSON</button>
+      <button class="btn-outline" onclick="document.getElementById('importFile').click()">Restaurer JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+      <button class="btn-outline" onclick="exportCSV()">Exporter CSV</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Capital Initial</div>
+      <div class="kpi-value" id="kpiInitial">200,00 $US</div>
+      <div class="kpi-sub">Base de référence</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Solde Actuel</div>
+      <div class="kpi-value" id="kpiCurrent">174,50 $US</div>
+      <div class="kpi-sub" id="kpiNetPct">-12,75 % (-25,50 $US)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Objectif (+20 %)</div>
+      <div class="kpi-value pos" id="kpiTarget">240,00 $US</div>
+      <div class="kpi-sub" id="kpiTargetDiff">Reste +65,50 $US</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Limite Perte Max (-15 %)</div>
+      <div class="kpi-value neg" id="kpiMaxLoss">170,00 $US</div>
+      <div class="kpi-sub" id="kpiLossMargin">Marge restante : 4,50 $US</div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 1 -->
+  <div class="section">
+    <div class="section-title">
+      <span>Étape 1 : Checklist de Discipline & Prise de Position</span>
+      <span id="checkScore" class="badge">0 / 7 validées</span>
+    </div>
+    <div class="grid-2">
+      <div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">Validez vos 7 règles avant d'exécuter sur MT5 :</p>
+        <div class="checklist" id="checklistContainer"></div>
+      </div>
+
+      <form id="tradeForm" onsubmit="addPendingTrades(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Capital Initial ($US)</label>
+            <input type="number" step="0.01" id="initialCapital" value="200" onchange="updateInitialCapital()">
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="tradeDate" required>
+          </div>
+          <div class="form-group">
+            <label>Paire / Indice</label>
+            <input type="text" id="symbol" value="Volatility 5 (1s) Index" list="symbolsList" required>
+            <datalist id="symbolsList">
+              <option value="Volatility 5 (1s) Index">
+              <option value="Volatility 10 (1s) Index">
+              <option value="Volatility 25 (1s) Index">
+              <option value="Volatility 50 (1s) Index">
+              <option value="Volatility 75 (1s) Index">
+              <option value="Volatility 100 (1s) Index">
+              <option value="Step Index">
+              <option value="Boom 1000 Index">
+              <option value="Crash 1000 Index">
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label>Sens</label>
+            <select id="direction">
+              <option value="Sell">Sell (Vente)</option>
+              <option value="Buy">Buy (Achat)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Unité de temps</label>
+            <select id="timeframe">
+              <option value="M30">M30</option>
+              <option value="H1" selected>H1</option>
+              <option value="H2">H2</option>
+              <option value="H4">H4</option>
+              <option value="H8">H8</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nombre de trades (1 à 4)</label>
+            <select id="tradeCount" onchange="updateLivePreview()">
+              <option value="1">1 trade</option>
+              <option value="2">2 trades</option>
+              <option value="3" selected>3 trades</option>
+              <option value="4">4 trades</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>SL prévu / trade ($US)</label>
+            <input type="number" step="0.01" id="slAmount" value="8.50" oninput="updateLivePreview()" required>
+          </div>
+          <div class="form-group">
+            <label>Seuil BE prévu / trade ($US)</label>
+            <input type="number" step="0.01" id="beAmount" value="15.00" oninput="updateLivePreview()" required>
+          </div>
+          <div class="form-group">
+            <label>TP minimum / trade ($US)</label>
+            <input type="number" step="0.01" id="tpAmount" value="25.50" oninput="updateLivePreview()" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>Note d'entrée / Confluence</label>
+          <input type="text" id="entryNote" placeholder="Ex: Sweep liquidité H4 + CHoCH M30 sur OB...">
+        </div>
+
+        <div class="live-summary">
+          <div class="sum-box"><span>Ratio R/R prévu</span><strong id="prevRR" class="pos">1 : 3.00</strong></div>
+          <div class="sum-box"><span>Risque Total (SL)</span><strong id="prevTotalSL" class="neg">-25,50 $US</strong></div>
+          <div class="sum-box"><span>Gain Cible Total (TP)</span><strong id="prevTotalTP" class="pos">+76,50 $US</strong></div>
+          <div class="sum-box"><span>Checklist</span><strong id="prevCheckStatus" class="neu">Incomplète</strong></div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+          <button type="submit" class="btn-primary">Enregistrer en attente (Étape 2)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 -->
+  <div class="section">
+    <div class="section-title">
+      <span>Étape 2 : Validation des Trades en Attente</span>
+      <span class="badge" id="pendingCount">0 en cours</span>
+    </div>
+    <div class="table-wrap" id="pendingContainer"></div>
+  </div>
+
+  <!-- PERFORMANCE PAR PAIRE -->
+  <div class="section">
+    <div class="section-title"><span>Performance par Paire / Indice</span></div>
+    <div class="table-wrap" id="pairStatsContainer"></div>
+  </div>
+
+  <!-- ÉTAPE 3 -->
+  <div class="section">
+    <div class="section-title"><span>Étape 3 : Courbe d'Équité & Évolution Mensuelle</span></div>
+    <canvas id="equityChart" width="1050" height="280"></canvas>
+    <div style="margin-top:20px;">
+      <h3 style="font-size:0.95rem; color:var(--muted); margin-bottom:10px;">Évolution Mensuelle</h3>
+      <div class="table-wrap" id="monthlyContainer"></div>
+    </div>
+  </div>
+
+  <!-- HISTORIQUE -->
+  <div class="section">
+    <div class="section-title">
+      <span>Historique des Trades Validés</span>
+      <button class="btn-danger btn-sm" onclick="resetAll()">Réinitialiser tout</button>
+    </div>
+    <div class="table-wrap" id="historyContainer"></div>
+  </div>
+</div>
+
+<script>
+const RULES = [
+  "1. Tendance & Liquidité identifiées",
+  "2. Cassure de structure (CHoCH) confirmée",
+  "3. Zone d'origine (OB / POI / Zone PR) valide",
+  "4. Retour non impulsif vers la zone",
+  "5. Confirmation Bougie (M30 à H8)",
+  "6. SL & TP placés dès l'ouverture",
+  "7. Engagement Break-Even (BE) à +15 $"
+];
+
+const DEFAULT_STATE = {
+  initialCapital: 200,
+  pendingTrades: [],
+  closedTrades: [
+    { id: 1, date: "2026-12-12", symbol: "Volatility 5 (1s) Index", direction: "Sell", timeframe: "H1", sl: 8.50, be: 15.00, tp: 25.50, resultType: "SL", pnl: -8.50, note: "Position 1/3", rulesChecked: 7 },
+    { id: 2, date: "2026-12-12", symbol: "Volatility 5 (1s) Index", direction: "Sell", timeframe: "H1", sl: 8.50, be: 15.00, tp: 25.50, resultType: "SL", pnl: -8.50, note: "Position 2/3", rulesChecked: 7 },
+    { id: 3, date: "2026-12-12", symbol: "Volatility 5 (1s) Index", direction: "Sell", timeframe: "H1", sl: 8.50, be: 15.00, tp: 25.50, resultType: "SL", pnl: -8.50, note: "Position 3/3", rulesChecked: 7 }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem("deriv_mt5_journal_v1")) || JSON.parse(JSON.stringify(DEFAULT_STATE));
+let checkedRules = new Array(RULES.length).fill(false);
+
+function saveState() {
+  localStorage.setItem("deriv_mt5_journal_v1", JSON.stringify(state));
+}
+
+function fmtUSD(val) {
+  return val.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " $US";
+}
+
+function initChecklist() {
+  const container = document.getElementById("checklistContainer");
+  container.innerHTML = "";
+  RULES.forEach((rule, idx) => {
+    const label = document.createElement("label");
+    label.className = "check-item" + (checkedRules[idx] ? " checked" : "");
+    label.innerHTML = `<input type="checkbox" ${checkedRules[idx] ? "checked" : ""} onchange="toggleRule(${idx})"><span>${rule}</span>`;
+    container.appendChild(label);
+  });
+  updateLivePreview();
+}
+
+function toggleRule(idx) {
+  checkedRules[idx] = !checkedRules[idx];
+  initChecklist();
+}
+
+function updateLivePreview() {
+  const count = parseInt(document.getElementById("tradeCount").value) || 1;
+  const sl = parseFloat(document.getElementById("slAmount").value) || 0;
+  const tp = parseFloat(document.getElementById("tpAmount").value) || 0;
+  const checkedCount = checkedRules.filter(Boolean).length;
+
+  document.getElementById("checkScore").textContent = `${checkedCount} / 7 validées`;
+  const rr = sl > 0 ? (tp / sl).toFixed(2) : "0.00";
+  document.getElementById("prevRR").textContent = `1 : ${rr}`;
+  document.getElementById("prevTotalSL").textContent = `-${fmtUSD(sl * count)}`;
+  document.getElementById("prevTotalTP").textContent = `+${fmtUSD(tp * count)}`;
+
+  const statusEl = document.getElementById("prevCheckStatus");
+  if (checkedCount === 7) {
+    statusEl.textContent = "7/7 Prêt";
+    statusEl.className = "pos";
+  } else {
+    statusEl.textContent = `${checkedCount}/7 Incomplète`;
+    statusEl.className = "neu";
+  }
+}
+
+function updateInitialCapital() {
+  const val = parseFloat(document.getElementById("initialCapital").value);
+  if (!isNaN(val) && val > 0) {
+    state.initialCapital = val;
+    saveState();
+    renderAll();
+  }
+}
+
+function addPendingTrades(e) {
+  e.preventDefault();
+  const date = document.getElementById("tradeDate").value;
+  const symbol = document.getElementById("symbol").value.trim();
+  const direction = document.getElementById("direction").value;
+  const timeframe = document.getElementById("timeframe").value;
+  const count = parseInt(document.getElementById("tradeCount").value) || 1;
+  const sl = parseFloat(document.getElementById("slAmount").value) || 0;
+  const be = parseFloat(document.getElementById("beAmount").value) || 0;
+  const tp = parseFloat(document.getElementById("tpAmount").value) || 0;
+  const note = document.getElementById("entryNote").value.trim();
+  const rulesChecked = checkedRules.filter(Boolean).length;
+
+  for (let i = 1; i <= count; i++) {
+    state.pendingTrades.push({
+      id: Date.now() + i,
+      date,
+      symbol,
+      direction,
+      timeframe,
+      sl,
+      be,
+      tp,
+      note: count > 1 ? `${note ? note + " - " : ""}Position ${i}/${count}` : note,
+      rulesChecked
+    });
+  }
+
+  checkedRules = new Array(RULES.length).fill(false);
+  document.getElementById("entryNote").value = "";
+  saveState();
+  initChecklist();
+  renderAll();
+}
+
+function validateTrade(id, type) {
+  const idx = state.pendingTrades.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const trade = state.pendingTrades[idx];
+  let pnl = 0;
+  if (type === "TP") pnl = trade.tp;
+  else if (type === "SL") pnl = -Math.abs(trade.sl);
+  else if (type === "BE") pnl = 0;
+
+  state.closedTrades.push({ ...trade, resultType: type, pnl });
+  state.pendingTrades.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function deletePending(id) {
+  state.pendingTrades = state.pendingTrades.filter(t => t.id !== id);
+  saveState();
+  renderAll();
+}
+
+function renderKPIs() {
+  const init = state.initialCapital;
+  const totalPnl = state.closedTrades.reduce((acc, t) => acc + t.pnl, 0);
+  const current = init + totalPnl;
+  const pct = init > 0 ? (totalPnl / init) * 100 : 0;
+  const target = init * 1.20;
+  const maxLoss = init * 0.85;
+
+  document.getElementById("initialCapital").value = init;
+  document.getElementById("kpiInitial").textContent = fmtUSD(init);
+  
+  const curEl = document.getElementById("kpiCurrent");
+  curEl.textContent = fmtUSD(current);
+  curEl.className = "kpi-value " + (totalPnl >= 0 ? "pos" : "neg");
+
+  const sign = totalPnl >= 0 ? "+" : "";
+  document.getElementById("kpiNetPct").textContent = `${sign}${pct.toFixed(2)} % (${sign}${fmtUSD(totalPnl)})`;
+
+  document.getElementById("kpiTarget").textContent = fmtUSD(target);
+  const diffTarget = target - current;
+  document.getElementById("kpiTargetDiff").textContent = diffTarget > 0 ? `Reste +${fmtUSD(diffTarget)}` : "Objectif atteint !";
+
+  document.getElementById("kpiMaxLoss").textContent = fmtUSD(maxLoss);
+  const lossMargin = current - maxLoss;
+  document.getElementById("kpiLossMargin").textContent = lossMargin > 0 ? `Marge restante : ${fmtUSD(lossMargin)}` : "Limite de perte atteinte !";
+}
+
+function renderPending() {
+  const container = document.getElementById("pendingContainer");
+  document.getElementById("pendingCount").textContent = `${state.pendingTrades.length} en cours`;
+  if (state.pendingTrades.length === 0) {
+    container.innerHTML = `<div class="empty-msg">Aucun trade en attente. Enregistrez une position à l'Étape 1.</div>`;
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Date</th><th>Paire / Indice</th><th>Sens</th><th>UT</th><th>SL / BE / TP</th><th>Règles</th><th>Note</th><th>Validation Directe</th>
+  </tr></thead><tbody>`;
+  state.pendingTrades.forEach(t => {
+    html += `<tr>
+      <td>${t.date}</td>
+      <td><strong>${t.symbol}</strong></td>
+      <td><span class="pill ${t.direction === 'Buy' ? 'pill-buy' : 'pill-sell'}">${t.direction}</span></td>
+      <td>${t.timeframe}</td>
+      <td>-${t.sl}$ / +${t.be}$ / +${t.tp}$</td>
+      <td>${t.rulesChecked}/7</td>
+      <td>${t.note || "-"}</td>
+      <td style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-success btn-sm" onclick="validateTrade(${t.id}, 'TP')">TP Validé</button>
+        <button class="btn-warning btn-sm" onclick="validateTrade(${t.id}, 'BE')">BE Validé</button>
+        <button class="btn-danger btn-sm" onclick="validateTrade(${t.id}, 'SL')">SL Validé</button>
+        <button class="btn-outline btn-sm" onclick="deletePending(${t.id})">✕</button>
+      </td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function renderPairStats() {
+  const container = document.getElementById("pairStatsContainer");
+  if (state.closedTrades.length === 0) {
+    container.innerHTML = `<div class="empty-msg">Aucune donnée disponible.</div>`;
+    return;
+  }
+  const map = {};
+  state.closedTrades.forEach(t => {
+    if (!map[t.symbol]) map[t.symbol] = { count: 0, tp: 0, be: 0, sl: 0, pnl: 0 };
+    map[t.symbol].count++;
+    if (t.resultType === "TP") map[t.symbol].tp++;
+    if (t.resultType === "BE") map[t.symbol].be++;
+    if (t.resultType === "SL") map[t.symbol].sl++;
+    map[t.symbol].pnl += t.pnl;
+  });
+
+  let html = `<table><thead><tr>
+    <th>Paire / Indice</th><th>Total Trades</th><th>TP</th><th>BE</th><th>SL</th><th>Taux Réussite (TP)</th><th>Résultat Net</th>
+  </tr></thead><tbody>`;
+  Object.entries(map).forEach(([sym, s]) => {
+    const winRate = ((s.tp / s.count) * 100).toFixed(1);
+    const cls = s.pnl >= 0 ? "pos" : "neg";
+    const sign = s.pnl >= 0 ? "+" : "";
+    html += `<tr>
+      <td><strong>${sym}</strong></td>
+      <td>${s.count}</td>
+      <td class="pos">${s.tp}</td>
+      <td class="neu">${s.be}</td>
+      <td class="neg">${s.sl}</td>
+      <td>${winRate} %</td>
+      <td class="${cls}"><strong>${sign}${fmtUSD(s.pnl)}</strong></td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function renderMonthly() {
+  const container = document.getElementById("monthlyContainer");
+  if (state.closedTrades.length === 0) {
+    container.innerHTML = `<div class="empty-msg">Aucun trade clôturé.</div>`;
+    return;
+  }
+  const months = {};
+  state.closedTrades.forEach(t => {
+    const m = t.date.slice(0, 7);
+    if (!months[m]) months[m] = { count: 0, tp: 0, be: 0, sl: 0, pnl: 0 };
+    months[m].count++;
+    if (t.resultType === "TP") months[m].tp++;
+    if (t.resultType === "BE") months[m].be++;
+    if (t.resultType === "SL") months[m].sl++;
+    months[m].pnl += t.pnl;
+  });
+
+  let html = `<table><thead><tr>
+    <th>Mois</th><th>Trades</th><th>TP / BE / SL</th><th>Gain / Perte Net</th><th>Rendement / Capital</th>
+  </tr></thead><tbody>`;
+  Object.entries(months).sort().forEach(([m, data]) => {
+    const cls = data.pnl >= 0 ? "pos" : "neg";
+    const sign = data.pnl >= 0 ? "+" : "";
+    const pct = ((data.pnl / state.initialCapital) * 100).toFixed(2);
+    html += `<tr>
+      <td><strong>${m}</strong></td>
+      <td>${data.count}</td>
+      <td>${data.tp} TP / ${data.be} BE / ${data.sl} SL</td>
+      <td class="${cls}"><strong>${sign}${fmtUSD(data.pnl)}</strong></td>
+      <td class="${cls}">${sign}${pct} %</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function renderHistory() {
+  const container = document.getElementById("historyContainer");
+  if (state.closedTrades.length === 0) {
+    container.innerHTML = `<div class="empty-msg">Historique vide.</div>`;
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Date</th><th>Paire / Indice</th><th>Sens</th><th>UT</th><th>Statut</th><th>P&L</th><th>Règles</th><th>Note</th>
+  </tr></thead><tbody>`;
+  [...state.closedTrades].reverse().forEach(t => {
+    const pillCls = t.resultType === "TP" ? "pill-tp" : (t.resultType === "BE" ? "pill-be" : "pill-sl");
+    const pnlCls = t.pnl > 0 ? "pos" : (t.pnl < 0 ? "neg" : "neu");
+    const sign = t.pnl > 0 ? "+" : "";
+    html += `<tr>
+      <td>${t.date}</td>
+      <td>${t.symbol}</td>
+      <td><span class="pill ${t.direction === 'Buy' ? 'pill-buy' : 'pill-sell'}">${t.direction}</span></td>
+      <td>${t.timeframe}</td>
+      <td><span class="pill ${pillCls}">${t.resultType} Validé</span></td>
+      <td class="${pnlCls}"><strong>${sign}${fmtUSD(t.pnl)}</strong></td>
+      <td>${t.rulesChecked}/7</td>
+      <td>${t.note || "-"}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function renderChart() {
+  const canvas = document.getElementById("equityChart");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const init = state.initialCapital;
+  const target = init * 1.20;
+  const maxLoss = init * 0.85;
+
+  const points = [init];
+  let running = init;
+  state.closedTrades.forEach(t => {
+    running += t.pnl;
+    points.push(running);
+  });
+
+  const allVals = [...points, target, maxLoss];
+  const minVal = Math.min(...allVals) * 0.96;
+  const maxVal = Math.max(...allVals) * 1.04;
+  const padL = 65, padR = 30, padT = 25, padB = 30;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const getY = val => padT + plotH - ((val - minVal) / (maxVal - minVal || 1)) * plotH;
+  const getX = idx => padL + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
+
+  // Grid & reference lines
+  function drawRefLine(val, color, label) {
+    const y = getY(val);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.setLineDash([6, 4]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = "12px system-ui";
+    ctx.fillText(`${label} (${val.toFixed(0)}$)`, 8, y + 4);
+    ctx.restore();
+  }
+
+  drawRefLine(target, "#10b981", "Obj +20%");
+  drawRefLine(init, "#64748b", "Initial");
+  drawRefLine(maxLoss, "#ef4444", "Max -15%");
+
+  // Equity curve
+  ctx.strokeStyle = "#3b82f6";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  points.forEach((val, i) => {
+    const x = getX(i);
+    const y = getY(val);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Points
+  points.forEach((val, i) => {
+    const x = getX(i);
+    const y = getY(val);
+    ctx.fillStyle = i === 0 ? "#94a3b8" : (val >= init ? "#10b981" : "#ef4444");
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 11px system-ui";
+    ctx.fillText(`${val.toFixed(2)}$`, x - 18, y - 10);
+  });
+}
+
+function renderAll() {
+  renderKPIs();
+  renderPending();
+  renderPairStats();
+  renderMonthly();
+  renderHistory();
+  renderChart();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `journal-deriv-mt5-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (parsed && typeof parsed.initialCapital === "number" && Array.isArray(parsed.closedTrades)) {
+        state = parsed;
+        saveState();
+        renderAll();
+        alert("Sauvegarde restaurée avec succès !");
+      } else {
+        alert("Format de fichier JSON invalide.");
+      }
+    } catch {
+      alert("Erreur lors de la lecture du fichier JSON.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const headers = ["Date", "Paire", "Sens", "UT", "Statut", "SL", "BE", "TP", "PnL", "Regles", "Note"];
+  const rows = state.closedTrades.map(t => [
+    t.date, `"${t.symbol}"`, t.direction, t.timeframe, t.resultType, t.sl, t.be, t.tp, t.pnl, `${t.rulesChecked}/7`, `"${(t.note || "").replace(/"/g, '""')}"`
+  ]);
+  const csv = [headers.join(";"), ...rows.map(r => r.join(";"))].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `journal-deriv-mt5-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+function resetAll() {
+  if (confirm("Voulez-vous vraiment réinitialiser tout le journal avec les données initiales ?")) {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveState();
+    renderAll();
+  }
+}
+
+document.getElementById("tradeDate").value = new Date().toISOString().slice(0, 10);
+initChecklist();
+renderAll();
+</script>
+</body>
+</html>
